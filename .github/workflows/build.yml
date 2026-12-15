@@ -1,0 +1,61 @@
+name: Build Windows App
+on:
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: "false"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Clone WFCD/warframe-status v3.4.6
+        shell: pwsh
+        run: |
+          if (Test-Path "backend") { Remove-Item -Recurse -Force "backend" }
+          git clone --branch v3.4.6 --depth 1 https://github.com/WFCD/warframe-status.git backend
+
+      - name: Install and build backend
+        working-directory: backend
+        shell: pwsh
+        run: |
+          npm install --include=dev
+if (-not (Test-Path "node_modules\.bin\biome.cmd")) {
+  npm install --save-dev @biomejs/biome
+}
+$biomeExe = Get-ChildItem -Path "node_modules\@biomejs" -Filter "biome*.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+if ($biomeExe) {
+  Copy-Item -Path $biomeExe.FullName -Destination "node_modules\.bin\biome" -Force
+  Copy-Item -Path $biomeExe.FullName -Destination "node_modules\.bin\biome.exe" -Force
+}
+          npm run build
+
+      - name: Check backend build output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "backend/dist")) {
+            Write-Error "backend/dist was not created during backend build."
+            exit 1
+          }
+          Get-ChildItem "backend/dist"
+
+      - name: Install Electron dependencies
+        run: npm install
+
+      - name: Build Windows portable EXE
+        run: npm run build:win
+
+      - name: Upload Windows Executable
+        uses: actions/upload-artifact@v7
+        with:
+          name: Warframe-Worldstate-Windows
+          path: dist/*.exe
