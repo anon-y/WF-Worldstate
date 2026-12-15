@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Warframe Worldstate</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #151b26;
+      --accent: #38bdf8;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    body {
+      margin: 0;
+      padding: 24px;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #232d3f;
+      padding-bottom: 14px;
+      margin-bottom: 24px;
+    }
+    h1 {
+      font-size: 1.4rem;
+      margin: 0;
+      letter-spacing: 0.5px;
+      color: var(--accent);
+    }
+    #status {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid #232d3f;
+      border-radius: 10px;
+      padding: 16px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+    }
+    .card h2 {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin: 0 0 8px 0;
+      text-transform: uppercase;
+    }
+    .state {
+      font-size: 1.35rem;
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+    .timer {
+      font-size: 0.9rem;
+      color: var(--accent);
+      margin-top: 4px;
+    }
+    .fissure-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .fissure-item {
+      display: flex;
+      justify-content: space-between;
+      background: var(--card);
+      padding: 12px 16px;
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>WARFRAME // WORLDSTATE</h1>
+    <div id="status">Connecting to local API...</div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Earth / Cetus</h2>
+      <div class="state" id="cetus-state">--</div>
+      <div class="timer" id="cetus-time">Loading...</div>
+    </div>
+    <div class="card">
+      <h2>Orb Vallis</h2>
+      <div class="state" id="vallis-state">--</div>
+      <div class="timer" id="vallis-time">Loading...</div>
+    </div>
+    <div class="card">
+      <h2>Cambion Drift</h2>
+      <div class="state" id="cambion-state">--</div>
+      <div class="timer" id="cambion-time">Loading...</div>
+    </div>
+  </div>
+
+  <h2 style="font-size: 1rem; color: var(--muted); margin-bottom: 12px;">ACTIVE VOID FISSURES</h2>
+  <div class="fissure-list" id="fissures"></div>
+
+  <script>
+    const API_BASE = 'http://127.0.0.1:3001/pc';
+
+    async function refreshWorldstate() {
+      try {
+        const res = await fetch(API_BASE);
+        if (!res.ok) throw new Error('API warming up');
+        const data = await res.json();
+
+        document.getElementById('status').textContent = `Live • Updated ${new Date().toLocaleTimeString()}`;
+
+        document.getElementById('cetus-state').textContent = data.cetusCycle?.state || 'Unknown';
+        document.getElementById('cetus-time').textContent = `${data.cetusCycle?.timeLeft || ''} remaining`;
+
+        document.getElementById('vallis-state').textContent = data.vallisCycle?.state || 'Unknown';
+        document.getElementById('vallis-time').textContent = `${data.vallisCycle?.timeLeft || ''} remaining`;
+
+        document.getElementById('cambion-state').textContent = data.cambionCycle?.active || 'Unknown';
+        document.getElementById('cambion-time').textContent = `${data.cambionCycle?.timeLeft || ''} remaining`;
+
+        const fissureContainer = document.getElementById('fissures');
+        fissureContainer.innerHTML = (data.fissures || [])
+          .filter(f => !f.isHard)
+          .slice(0, 6)
+          .map(f => `
+            <div class="fissure-item">
+              <div><strong>${f.tier}</strong> — ${f.node} (${f.missionType})</div>
+              <div style="color: var(--accent)">${f.eta}</div>
+            </div>
+          `).join('');
+      } catch (err) {
+        document.getElementById('status').textContent = 'Waiting for local server...';
+      }
+    }
+
+    refreshWorldstate();
+    setInterval(refreshWorldstate, 15000);
+  </script>
+</body>
+</html>
