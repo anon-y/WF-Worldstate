@@ -7,13 +7,13 @@ if (-not (Test-Path "backend")) {
 }
 Push-Location backend
 npm install --include=dev
-if (-not (Test-Path "node_modules\.bin\biome.cmd")) {
+if (-not (Test-Path 'node_modules/.bin/biome.cmd')) {
   npm install --save-dev @biomejs/biome
 }
-$biomeExe = Get-ChildItem -Path "node_modules\@biomejs" -Filter "biome*.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+$biomeExe = Get-ChildItem -Path 'node_modules/@biomejs' -Filter 'biome*.exe' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 if ($biomeExe) {
-  Copy-Item -Path $biomeExe.FullName -Destination "node_modules\.bin\biome" -Force
-  Copy-Item -Path $biomeExe.FullName -Destination "node_modules\.bin\biome.exe" -Force
+  Copy-Item -Path $biomeExe.FullName -Destination 'node_modules/.bin/biome' -Force
+  Copy-Item -Path $biomeExe.FullName -Destination 'node_modules/.bin/biome.exe' -Force
 }
 npm run build
 Pop-Location
